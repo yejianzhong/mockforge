@@ -225,3 +225,24 @@ textarea{resize:vertical;line-height:1.5}
 
 /* 保证 hidden 属性始终生效（避免 display:flex 覆盖） */
 [hidden]{display:none !important}
+
+/* ---------- 语言下拉框 ---------- */
+.lang-select{
+  position:relative;display:inline-flex;align-items:center;gap:4px;
+  border:1px solid var(--line);border-radius:8px;background:transparent;
+  padding:0 4px 0 8px;height:32px;transition:.15s;
+}
+.lang-select:hover{border-color:#3a4150;background:var(--panel-2)}
+.lang-select:focus-within{border-color:var(--accent-2)}
+.lang-icon{font-size:13px;opacity:.75;pointer-events:none}
+.lang-select select{
+  appearance:none;-webkit-appearance:none;
+  background:transparent;border:none;outline:none;color:var(--text);
+  font-family:inherit;font-size:12.5px;font-weight:500;
+  padding:0 16px 0 2px;height:30px;cursor:pointer;width:auto;
+}
+.lang-select select option{background:var(--panel-2);color:var(--text)}
+.lang-select::after{
+  content:"▾";position:absolute;right:7px;top:50%;transform:translateY(-50%);
+  font-size:9px;color:var(--muted);pointer-events:none;
+}

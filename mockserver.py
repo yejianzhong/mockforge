@@ -48,6 +48,12 @@ from urllib.parse import urlparse, parse_qs, unquote
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STORE_FILE = os.path.join(BASE_DIR, "mockstore.json")
+
+# 登录页自身需要加载的静态资源，不参与鉴权
+PUBLIC_STATIC = frozenset([
+    "/static/i18n.js",
+    "/static/favicon.svg",
+])
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 
 DEFAULT_HEADERS = {
@@ -701,9 +707,11 @@ class Handler(BaseHTTPRequestHandler):
             if not self._current_user():
                 return self._redirect("/login")
             return self._serve_static("index.html")
-        # 图标不鉴权（否则登录页标签页无图标）
+        # 登录页自身依赖的静态资源：不鉴权
         if path in ("/favicon.ico", "/static/favicon.svg"):
             return self._serve_static("favicon.svg")
+        if path in PUBLIC_STATIC:
+            return self._serve_static(path[len("/static/"):])
         if path.startswith("/static/"):
             if not self._current_user():
                 return self._send(401, b"unauthorized", {"Content-Type": "text/plain; charset=utf-8"})

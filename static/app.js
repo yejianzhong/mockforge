@@ -3,6 +3,7 @@
   "use strict";
 
   const API = "/__admin";
+  const t = (k, v) => window.I18N ? window.I18N.t(k, v) : k;
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
@@ -77,7 +78,8 @@
     const box = $("#mockList");
     box.innerHTML = "";
     if (!list.length) {
-      box.innerHTML = '<div class="m2" style="padding:16px;text-align:center">暂无接口</div>';
+      box.innerHTML = '<div class="m2" style="padding:16px;text-align:center"></div>';
+      box.firstChild.textContent = t("list.empty");
       return;
     }
     list.forEach(m => {
@@ -85,7 +87,7 @@
       div.className = "mock-item" + (m.id === currentId ? " active" : "") + (m.enabled === false ? " disabled" : "");
       div.innerHTML =
         '<div class="m1"><span class="method ' + (m.method || "ANY") + '">' + (m.method || "ANY") + '</span>' +
-        '<span class="path"></span>' + (m.pagination ? '<span class="tag">分页</span>' : "") + '</div>' +
+        '<span class="path"></span>' + (m.pagination ? '<span class="tag">' + t("list.badge.paged") + '</span>' : "") + '</div>' +
         '<div class="m2"></div>';
       $(".path", div).textContent = m.path || "";
       $(".m2", div).textContent = m.name || "";
@@ -154,7 +156,7 @@
     try {
       return JSON.parse(v);
     } catch (e) {
-      if (!silent) throw new Error(label + " 不是合法 JSON：" + e.message);
+      if (!silent) throw new Error(t("toast.invalidJson", { label: label }) + ": " + e.message);
       return undefined;
     }
   }
@@ -172,8 +174,8 @@
       delayMs: Number(f.delayMs.value) || 0,
       failRate: Number(f.failRate.value) || 0,
       failStatus: Number(f.failStatus.value) || 500,
-      failBody: parseJsonField(f.failBody, "失败响应体"),
-      headers: parseJsonField(f.headers, "响应头") || {},
+      failBody: parseJsonField(f.failBody, t("paging.failBody")),
+      headers: parseJsonField(f.headers, t("form.headers")) || {},
       pagination: paged
     };
     if (paged) {
@@ -183,11 +185,11 @@
       obj.bodyParamPath = f.bodyParamPath.value.trim();
       obj.pageBase = Number(f.pageBase.value);
       obj.maxPageSize = Number(f.maxPageSize.value) || 100;
-      obj.dataSet = parseJsonField(f.dataSet, "数据集");
-      obj.wrap = parseJsonField(f.wrap, "包裹模板");
-      obj.extra = parseJsonField(f.extra, "额外变量");
+      obj.dataSet = parseJsonField(f.dataSet, t("paging.dataSet"));
+      obj.wrap = parseJsonField(f.wrap, t("paging.wrap"));
+      obj.extra = parseJsonField(f.extra, t("paging.extra"));
     } else {
-      obj.body = parseJsonField(f.body, "响应报文");
+      obj.body = parseJsonField(f.body, t("plain.body"));
     }
     return obj;
   }
@@ -209,14 +211,14 @@
       const res = await api("POST", "/preview", cfg);
       $("#previewBox").hidden = false;
       if (!res.ok) {
-        $("#previewBody").textContent = "渲染失败：" + res.error;
+        $("#previewBody").textContent = t("preview.fail") + res.error;
         $("#previewMeta").textContent = "";
         return;
       }
       $("#previewBody").textContent = res.body;
       $("#previewMeta").textContent = res.meta
         ? ("page " + res.meta.page + " / size " + res.meta.pageSize +
-           " / total " + res.meta.total + " / 返回 " + res.meta.returned + " 条")
+           " / " + t("meta.total") + " " + res.meta.total + " / " + t("meta.returned") + " " + res.meta.returned + (t("meta.returnedUnit") ? " " + t("meta.returnedUnit") : ""))
         : "";
     } catch (e) {
       toast(e.message, true);
@@ -294,22 +296,22 @@
         await loadMocks();
         const saved = mocks.find(m => m.path === cfg.path && m.method === cfg.method);
         if (saved) selectMock(saved.id);
-        toast("已保存");
+        toast(t("toast.saved"));
       } catch (err) {
         toast(err.message, true);
       }
     };
 
     $("#btnDelete").onclick = async () => {
-      if (!currentId) { toast("请先保存该接口", true); return; }
-      if (!confirm("确认删除该接口？")) return;
+      if (!currentId) { toast(t("toast.saveFirst"), true); return; }
+      if (!confirm(t("toast.confirmDelete"))) return;
       try {
         await api("DELETE", "/mocks/" + currentId);
         currentId = null;
         $("#editor").hidden = true;
         $("#emptyState").hidden = false;
         await loadMocks();
-        toast("已删除");
+        toast(t("toast.deleted"));
       } catch (err) { toast(err.message, true); }
     };
 
@@ -331,9 +333,9 @@
         const data = JSON.parse(text);
         const res = await api("POST", "/import", data);
         await loadMocks();
-        toast("已导入 " + (res.added || 0) + " 条");
+        toast(t("toast.imported", { n: res.added || 0 }));
       } catch (err) {
-        toast("导入失败：" + err.message, true);
+        toast(t("toast.importFail", { msg: err.message }), true);
       }
       e.target.value = "";
     };
@@ -353,13 +355,34 @@
       if (res.status === 401) { location.replace("/login"); return false; }
       const d = await res.json();
       currentUser = d;
-      $("#userName").textContent = d.username || "账号";
-      $("#ddUser").textContent = "当前账号：" + (d.username || "");
+      $("#userName").textContent = d.username || t("user.current");
+      $("#ddUser").textContent = t("user.current") + ": " + (d.username || "");
       return true;
     } catch (e) {
       location.replace("/login");
       return false;
     }
+  }
+
+  function bindLangSwitch() {
+    const sel = $("#langSelect");
+    const sync = () => {
+      if (!sel) return;
+      sel.value = window.I18N.currentLang();
+    };
+    sync();
+    if (sel) {
+      sel.onchange = () => window.I18N.setLang(sel.value);
+    }
+    document.addEventListener("i18n:changed", () => {
+      sync();
+      renderList();
+      if (currentId) {
+        const m = mocks.find(x => x.id === currentId);
+        if (m) fillForm(m);
+      }
+      if (!$("#previewBox").hidden) doPreview();
+    });
   }
 
   function bindUserMenu() {
@@ -407,12 +430,12 @@
     const errBox = $("#pwdErr");
     errBox.className = "m-err";
 
-    if (!oldPwd) { errBox.textContent = "请输入当前密码"; errBox.classList.add("show"); return; }
+    if (!oldPwd) { errBox.textContent = t("toast.needOldPwd"); errBox.classList.add("show"); return; }
     if (newPwd && newPwd !== newPwd2) {
-      errBox.textContent = "两次输入的新密码不一致"; errBox.classList.add("show"); return;
+      errBox.textContent = t("toast.pwdMismatch"); errBox.classList.add("show"); return;
     }
     if (!newUser && !newPwd) {
-      errBox.textContent = "没有要修改的内容"; errBox.classList.add("show"); return;
+      errBox.textContent = t("toast.nothingToChange"); errBox.classList.add("show"); return;
     }
     try {
       const res = await fetch("/__admin/account", {
@@ -421,14 +444,14 @@
         body: JSON.stringify({ oldPassword: oldPwd, username: newUser, newPassword: newPwd })
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(d.error || "修改失败");
+      if (!res.ok) throw new Error(d.error || t("toast.saveFailed"));
       if (currentUser) { currentUser.username = d.username; currentUser.defaultCredentials = false; }
-      $("#userName").textContent = d.username || "账号";
-      $("#ddUser").textContent = "当前账号：" + (d.username || "");
+      $("#userName").textContent = d.username || t("user.current");
+      $("#ddUser").textContent = t("user.current") + ": " + (d.username || "");
       closePwdModal();
-      toast(d.passwordChanged ? "密码已修改，下次登录请用新密码" : "账号已修改");
+      toast(d.passwordChanged ? t("toast.pwdChanged") : t("toast.userChanged"));
     } catch (ex) {
-      errBox.textContent = ex.message || "修改失败";
+      errBox.textContent = ex.message || t("toast.saveFailed");
       errBox.classList.add("show");
     }
   }
@@ -452,12 +475,13 @@
     if (!ok) return;
     bind();
     bindUserMenu();
+    bindLangSwitch();
     bindPwdModal();
     try {
       await loadMocks();
       if (mocks.length) selectMock(mocks[0].id);
     } catch (e) {
-      toast("加载失败：" + e.message, true);
+      toast(t("toast.loadFail", { msg: e.message }), true);
     }
     loadLogs();
     startLogPolling();

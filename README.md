@@ -1,82 +1,90 @@
 # MockForge
 
-> 轻量级可配置 Mock 服务 —— 零依赖、单文件启动、浏览器里配接口。
+> A lightweight, configurable mock server — zero dependencies, single-file startup, configured in the browser.
 
-对方接口没开发完，你的代码却要联调？用它先把假接口跑起来：**自定义响应报文 + 自定义分页逻辑 + 失败模拟**，让前端和联调不被上游卡住。
+Your upstream API isn't ready, but your code needs integration testing? Spin up a fake endpoint first: **custom response bodies + custom pagination logic + failure simulation**, so neither frontend nor backend integration gets blocked by the other side.
 
-## 为什么用它
+**English** | [中文说明](README.zh-CN.md)
 
-- **零依赖**：只用 Python 3 标准库，不装 Flask / 不装 Node / 不要数据库
-- **一键启动**：`python3 mockserver.py`，浏览器打开就能配
-- **分页响应格式完全自定义**：你的接口怎么包裹，它就怎么返回，字段名、层级、额外元信息全由你定
-- **失败与延迟模拟**：验证超时重试、异常分支——这才是联调最容易出 bug 的地方
-- **配置即文件**：`mockstore.json`，可导出/导入，方便团队共享
+## Why MockForge
 
-## 快速开始
+- **Zero dependencies** — Python 3 standard library only. No Flask, no Node, no database.
+- **One command to start** — `python3 mockserver.py`, then configure in your browser.
+- **Fully customizable pagination** — however your API wraps its response, that's what it returns. Field names, nesting depth, extra metadata: all yours.
+- **Failure & latency simulation** — test your timeout/retry and error branches. This is where integration bugs actually hide.
+- **Config is a file** — `mockstore.json`, exportable and importable, easy to share with your team.
+
+## Quick Start
 
 ```bash
-python3 mockserver.py              # 默认 0.0.0.0:9099
-python3 mockserver.py 8080         # 指定端口
-PORT=8080 python3 mockserver.py    # 或环境变量
+python3 mockserver.py              # defaults to 0.0.0.0:9099
+python3 mockserver.py 8080         # custom port
+PORT=8080 python3 mockserver.py    # or via environment variable
 python3 mockserver.py --host 127.0.0.1
 ```
 
 ```
-管理界面 : http://localhost:9099/
-Mock 接口 : http://localhost:9099/api/...
+Admin UI   : http://localhost:9099/
+Mock API   : http://localhost:9099/api/...
 ```
 
-要求：Python 3.7+（macOS / Linux / Windows 均可）。
+Requirements: Python 3.6+ (macOS / Linux / Windows).
 
-## 界面说明
+On first launch a default account is created: `admin` / `mockforge` — **change it immediately** after logging in (click the 👤 menu in the top right).
 
-三栏布局：
+## The UI
 
-- **左**：接口列表，支持搜索，一眼看到方法 / 路径 / 是否分页 / 是否停用
-- **中**：接口配置 + 实时预览（改完点「预览响应」立刻看到真实返回）
-- **右**：请求日志，实时刷新，记录方法、路径、状态码、耗时、命中的规则
+Three columns:
 
-## 配置项
+- **Left** — mock list with search; shows method, path, whether pagination is on, whether disabled.
+- **Center** — mock configuration plus live preview. Hit "Preview response" to see the real output before saving.
+- **Right** — request log, auto-refreshing. Method, path, status, latency and which rule matched.
 
-| 字段 | 说明 |
+A built-in help document is available via the `? 使用说明` button in the toolbar (Chinese).
+
+## Configuration Fields
+
+| Field | Description |
 |---|---|
-| `name` | 接口名称 |
+| `name` | Display name |
 | `method` | `GET` / `POST` / `PUT` / `DELETE` / `PATCH` / `ANY` |
-| `path` | 路径，支持通配（见下） |
-| `enabled` | 是否启用 |
-| `status` | HTTP 状态码，默认 200 |
-| `headers` | 自定义响应头（JSON 对象） |
-| `delayMs` | 响应延迟毫秒，模拟慢接口 |
-| `failRate` | 失败概率 0~1，如 `0.2` |
-| `failStatus` / `failBody` | 命中失败时返回的状态码与报文 |
-| `body` | 非分页模式的响应报文（JSON） |
-| `pagination` | 是否启用分页引擎 |
-| `pageParam` / `sizeParam` | 页码 / 每页参数名，默认 `page` / `pageSize` |
-| `pageBase` | 页码起点，`1`（默认）或 `0` |
-| `maxPageSize` | 单页上限，默认 100，防 `pageSize=999999` |
-| `dataSet` | 数据集：静态数组，或生成规则 |
-| `wrap` | 响应包裹模板 |
-| `extra` | 额外变量，注入模板 |
+| `path` | Path, wildcards supported (see below) |
+| `enabled` | Whether the rule is active |
+| `status` | HTTP status code, default 200 |
+| `headers` | Custom response headers (JSON object) |
+| `delayMs` | Artificial latency in ms — simulate a slow upstream |
+| `failRate` | Failure probability, 0–1 (e.g. `0.2`) |
+| `failStatus` / `failBody` | Status code and body returned when the failure fires |
+| `body` | Response body for non-paginated mocks (JSON) |
+| `pagination` | Enable the pagination engine |
+| `pageParam` / `sizeParam` | Page and page-size parameter names, default `page` / `pageSize` |
+| `paramSource` | Where to read paging params: `query`, `body`, or `both` (default) |
+| `bodyParamPath` | Path inside the JSON body holding the params, e.g. `pageInfo` |
+| `pageBase` | First page number: `1` (default) or `0` |
+| `maxPageSize` | Upper bound per page, default 100 — protects against `pageSize=999999` |
+| `dataSet` | Dataset: a static array, or a generation rule |
+| `wrap` | Response wrapper template |
+| `extra` | Extra variables injected into the template |
 
-## 路径匹配
+## Path Matching
 
-| 写法 | 含义 |
+| Pattern | Meaning |
 |---|---|
-| `/api/user/list` | 精确匹配 |
-| `/api/user/:id` | 单段变量，`/api/user/123` 命中 |
-| `/api/user/{id}` | 同上，花括号风格 |
-| `/api/user/*` | 兜底：匹配 `/api/user/a`、`/api/user/a/b/c` 全部 |
-| `/api/user/#` | 剩余全部，等同于上一条 |
+| `/api/user/list` | Exact match |
+| `/api/user/:id` | Single-segment variable; matches `/api/user/123` |
+| `/api/user/{id}` | Same, brace style |
+| `/api/user/*` | Catch-all: matches `/api/user/a` and `/api/user/a/b/c` |
+| `/api/user/#` | Everything remaining, same as above |
 
-优先级：**精确 > 单段变量 > 通配兜底**。同优先级下 `ANY` 方法优先级低于具体方法。
+Precedence: **exact > single-segment variable > catch-all**. Within the same tier, `ANY` ranks below a concrete method.
 
-## 分页引擎（核心）
+## Pagination Engine
 
-分页不是返回一堆假数据，而是按"数据集 + 请求参数"动态切片。
+Pagination isn't a pile of canned data — it slices a dataset on the fly based on request parameters.
 
-### 1. 数据集
+### 1. Dataset
 
-**生成规则**（推荐，几十上百条免手写）：
+**Generated** (recommended — dozens or hundreds of rows without hand-writing them):
 
 ```json
 {
@@ -84,19 +92,19 @@ Mock 接口 : http://localhost:9099/api/...
     "count": 47,
     "template": {
       "userId": "__{{n}}__",
-      "userName": "用户{{n}}",
-      "dept": "部门{{n}}",
+      "userName": "User{{n}}",
+      "dept": "Dept{{n}}",
       "enabled": true
     }
   }
 }
 ```
 
-- `__{{n}}__` 整串包裹 → **保留原始类型**（数字仍是数字，适合 id / 金额）
-- `用户{{n}}` 混在文本里 → 输出字符串
-- 可用变量：`{{n}}`（从 1 开始）、`{{index}}`（从 0 开始）、`{{uuid}}`、`{{date}}`、`{{datetime}}`
+- `__{{n}}__` wrapped in double underscores → **keeps the original type** (numbers stay numbers — good for ids and amounts)
+- `User{{n}}` mixed into text → produces a string
+- Available: `{{n}}` (1-based), `{{index}}` (0-based), `{{uuid}}`, `{{date}}`, `{{datetime}}`
 
-**静态数组**（想精确控制边界数据时用）：
+**Static array** (use when you need precise edge-case data):
 
 ```json
 [
@@ -105,9 +113,9 @@ Mock 接口 : http://localhost:9099/api/...
 ]
 ```
 
-### 2. 包裹模板（响应格式完全自定义）
+### 2. Wrapper template (response format is fully yours)
 
-模板里用占位符，字段名、层级、额外字段全由你决定：
+Use placeholders anywhere. Field names, nesting, extra fields — your call:
 
 ```json
 {
@@ -123,61 +131,80 @@ Mock 接口 : http://localhost:9099/api/...
 }
 ```
 
-可用变量：
+Available variables:
 
-| 变量 | 含义 |
+| Variable | Meaning |
 |---|---|
-| `{{items}}` | 当前页数据数组 |
-| `{{total}}` | 总条数 |
-| `{{page}}` / `{{pageNum}}` | 当前页码 |
-| `{{pageSize}}` / `{{size}}` | 每页条数 |
-| `{{totalPages}}` / `{{pages}}` | 总页数 |
-| `{{hasNext}}` / `{{hasPrev}}` | 是否有下/上一页 |
-| `{{nextPage}}` / `{{prevPage}}` | 下/上一页页码（无则 null） |
-| `{{offset}}` | 起始偏移量 |
-| `{{count}}` | 本页实际条数 |
-| `{{uuid}}` / `{{timestamp}}` / `{{datetime}}` | 随机 id、毫秒时间戳、时间串 |
+| `{{items}}` | Current page rows |
+| `{{total}}` | Total row count |
+| `{{page}}` / `{{pageNum}}` | Current page number |
+| `{{pageSize}}` / `{{size}}` | Rows per page |
+| `{{totalPages}}` / `{{pages}}` | Total page count |
+| `{{hasNext}}` / `{{hasPrev}}` | Whether a next/previous page exists |
+| `{{nextPage}}` / `{{prevPage}}` | Next/previous page number (null if none) |
+| `{{offset}}` | Starting offset |
+| `{{count}}` | Rows actually returned this page |
+| `{{uuid}}` / `{{timestamp}}` / `{{datetime}}` | Random id, epoch millis, timestamp string |
 
-### 3. 常见格式示例
+### 3. Common formats
 
 ```json
-// A. {code,msg,data:{list,total}}
+// A. {code, msg, data:{list, total}}
 {"code":0,"message":"ok","data":{"list":"{{items}}","total":"{{total}}"}}
 
-// B. {success,result:{records,totalCount}}
+// B. {success, result:{records, totalCount}}
 {"success":true,"result":{"records":"{{items}}","totalCount":"{{total}}"}}
 
-// C. 响应体本身是数组
+// C. Body is the array itself
 "{{items}}"
 
-// D. 带完整分页元信息
+// D. Full pagination metadata
 {"code":200,"traceId":"{{uuid}}","data":{"records":"{{items}}",
  "page":{"pageNum":"{{page}}","pageSize":"{{pageSize}}","total":"{{total}}","hasNext":"{{hasNext}}"}}}
 ```
 
-界面上有这几个预设，点一下直接套用。
+The UI ships presets for each of these — one click to apply.
 
-## 非分页接口
+### 4. Where paging parameters come from
 
-`body` 里同样支持变量：`{{uuid}}`、`{{timestamp}}`、`{{datetime}}`、`{{method}}`、`{{path}}`、`{{query}}`、`{{body}}`、`{{random}}`。
+Parameters can live in the URL query, the JSON body, or both:
 
-```json
-{"code":0,"message":"创建成功","data":{"id":"{{uuid}}","acceptTime":"{{datetime}}"}}
+```bash
+# query only
+curl -X POST "http://localhost:9099/api/user/query?page=2&pageSize=5"
+
+# body only
+curl -X POST "http://localhost:9099/api/user/query" \
+  -H "Content-Type: application/json" -d '{"page":2,"pageSize":5}'
+
+# mixed
+curl -X POST "http://localhost:9099/api/user/query?page=2" \
+  -H "Content-Type: application/json" -d '{"pageSize":5}'
 ```
 
-## 示例配置
+With `paramSource: "both"` the engine checks query first, then the body. String numbers (`"page": "3"`) are accepted too.
 
-`examples/` 目录下可直接导入：
+## Non-paginated Endpoints
 
-| 文件 | 说明 |
+`body` supports the same style of variables: `{{uuid}}`, `{{timestamp}}`, `{{datetime}}`, `{{method}}`, `{{path}}`, `{{query}}`, `{{body}}`, `{{random}}`.
+
+```json
+{"code":0,"message":"created","data":{"id":"{{uuid}}","acceptTime":"{{datetime}}"}}
+```
+
+## Example Configs
+
+The `examples/` directory can be imported directly:
+
+| File | Description |
 |---|---|
-| `paged-user-list.json` | 生成 47 条用户 + `success/result/records` 分页 |
-| `paged-code-data-list.json` | 静态数组 + `code/data/list` 分页 |
-| `plain-success.json` | 普通 POST 成功响应，带 `{{uuid}}` |
-| `error-simulation.json` | 30% 概率失败 + 200ms 延迟 |
-| `catch-all.json` | `/api/ext/*` 兜底，接住未开发完成的路径 |
+| `paged-user-list.json` | 47 generated users + `success/result/records` pagination |
+| `paged-code-data-list.json` | Static array + `code/data/list` pagination |
+| `plain-success.json` | Plain POST success with `{{uuid}}` |
+| `error-simulation.json` | 30% failure rate + 200 ms delay |
+| `catch-all.json` | `/api/ext/*` catch-all for unfinished endpoints |
 
-导入方式：界面右上角「导入」，或
+Import via the "Import" button, or:
 
 ```bash
 curl -X POST http://localhost:9099/__admin/import \
@@ -185,31 +212,103 @@ curl -X POST http://localhost:9099/__admin/import \
   -d "{\"mocks\":[$(cat examples/paged-user-list.json)]}"
 ```
 
-## 管理 API
+## Admin API
 
-| 方法 | 路径 | 说明 |
+| Method | Path | Description |
 |---|---|---|
-| GET | `/__admin/mocks` | 列出全部规则 |
-| POST | `/__admin/mocks` | 新增 / 更新（带 `id` 为更新） |
-| DELETE | `/__admin/mocks/{id}` | 删除 |
-| POST | `/__admin/preview` | 预览渲染结果（不落库） |
-| GET | `/__admin/logs?limit=200` | 请求日志 |
-| DELETE | `/__admin/logs` | 清空日志 |
-| GET | `/__admin/export` | 导出配置 |
-| POST | `/__admin/import` | 导入配置 |
+| GET | `/__admin/mocks` | List all rules |
+| POST | `/__admin/mocks` | Create or update (include `id` to update) |
+| DELETE | `/__admin/mocks/{id}` | Delete a rule |
+| POST | `/__admin/preview` | Preview rendering without saving |
+| GET | `/__admin/logs?limit=200` | Request log |
+| DELETE | `/__admin/logs` | Clear the log |
+| GET | `/__admin/export` | Export config |
+| POST | `/__admin/import` | Import config |
 
-## 数据文件
+Admin endpoints require a login session (cookie-based).
 
-- `mockstore.json`：规则持久化，与脚本同目录，改配置即时生效，无需重启
-- 请求日志仅存内存（最近 500 条），重启清空
+## Authentication
 
-## 已知限制
+- Enabled by default. Default account: `admin` / `mockforge`.
+- Passwords are stored as PBKDF2-HMAC-SHA256 with a random salt (100k iterations), never plaintext.
+- Sessions are cookie-based, 12-hour lifetime, stored in memory.
+- **Only the admin UI and `/__admin/*` require auth. Mock endpoints under `/api/...` are open**, so clients need no changes.
 
-- 只做 HTTP，不处理 HTTPS（需要时在前面挂 nginx 或反向代理）
-- 无鉴权，面向内网 / 本机联调，**不要直接暴露到公网**
-- 请求日志仅内存保存
-- 模板只支持简单变量替换，不支持条件 / 循环（分页引擎已覆盖绝大多数场景）
+Command-line helpers:
+
+```bash
+python3 mockserver.py --show-auth                  # show current account status
+python3 mockserver.py --set-password <new-password> [--user <name>]
+python3 mockserver.py --reset-password             # back to admin / mockforge
+```
+
+Changes take effect after a restart.
+
+## Deployment
+
+### systemd (Linux)
+
+```bash
+sudo tee /etc/systemd/system/mockforge.service > /dev/null <<'EOF'
+[Unit]
+Description=MockForge Mock Server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/MockServer
+ExecStart=/usr/bin/python3 /opt/MockServer/mockserver.py 9099
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now mockforge
+```
+
+### Quick background run
+
+```bash
+nohup python3 mockserver.py 9099 > mockserver.log 2>&1 &
+```
+
+### Docker
+
+```bash
+docker build -t mockforge .
+docker run -d -p 9099:9099 -v $(pwd)/data:/app/data mockforge
+```
+
+## Data File
+
+- `mockstore.json` — rule persistence, lives next to the script. Changes take effect immediately, no restart needed.
+- Request log is in-memory only (last 500 entries), cleared on restart.
+
+## Known Limitations
+
+- HTTP only. For HTTPS, put nginx or another reverse proxy in front.
+- Passwords travel over plain HTTP — fine on a trusted LAN, not safe on the public internet.
+- Request log is memory-only.
+- Templates support simple variable substitution only — no conditionals or loops (the pagination engine covers most cases anyway).
+
+## Roadmap
+
+- [ ] Match conditions (different responses based on request body / headers)
+- [ ] OpenAPI import
+- [ ] Recording & replay
+- [ ] English UI
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE).
+
+---
+
+## 中文说明
+
+完整的中文文档请见：[中文 README](README.zh-CN.md)
+
+**一句话**：对方接口没开发完时，用它在 30 秒内架起一个能自定义响应格式和分页逻辑的假接口，让联调不等上游。

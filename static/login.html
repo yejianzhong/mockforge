@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
-<title>登录 · MockForge</title>
+<title data-i18n="app.title">MockForge</title>
 <style>
   :root{
     --bg:#0f1115;--panel:#171a21;--panel-2:#1d212a;--line:#2a2f3a;
@@ -59,39 +59,66 @@
     padding:9px 12px;border-radius:8px;font-size:12px;display:none;line-height:1.6;
   }
   .warn.show{display:block}
+
+  .card{position:relative}
+  .lang-corner{
+    position:absolute;top:14px;right:14px;display:inline-flex;align-items:center;gap:3px;
+    border:1px solid var(--line);border-radius:8px;padding:0 3px 0 7px;height:28px;
+    background:var(--panel-2);transition:.15s;
+  }
+  .lang-corner:hover{border-color:#3a4150}
+  .lang-corner:focus-within{border-color:var(--accent-2)}
+  .lang-icon{font-size:12px;opacity:.75;pointer-events:none}
+  .lang-corner select{
+    appearance:none;-webkit-appearance:none;background:transparent;border:none;outline:none;
+    color:var(--text);font-family:inherit;font-size:12px;padding:0 14px 0 2px;height:26px;cursor:pointer;
+  }
+  .lang-corner select option{background:var(--panel-2);color:var(--text)}
+  .lang-corner::after{
+    content:"▾";position:absolute;right:6px;top:50%;transform:translateY(-50%);
+    font-size:8px;color:var(--muted);pointer-events:none;
+  }
 </style>
 </head>
 <body>
 <div class="card">
+  <div class="lang-corner">
+    <span class="lang-icon">🌐</span>
+    <select id="langSelect" aria-label="Language">
+      <option value="zh">中文</option>
+      <option value="en">English</option>
+    </select>
+  </div>
   <div class="logo">
     <div class="mark">⚡</div>
     <h1>MockForge</h1>
-    <p>Mock 接口管理平台</p>
+    <p data-i18n="login.sub">Mock API Management</p>
   </div>
 
   <div class="err" id="err"></div>
 
   <form id="form" autocomplete="off">
     <div class="field">
-      <label for="username">账号</label>
+      <label for="username" data-i18n="login.username">Username</label>
       <input id="username" name="username" type="text" autocomplete="username" required autofocus>
     </div>
     <div class="field">
-      <label for="password">密码</label>
+      <label for="password" data-i18n="login.password">Password</label>
       <input id="password" name="password" type="password" autocomplete="current-password" required>
     </div>
-    <button type="submit" id="submit">登 录</button>
+    <button type="submit" id="submit" data-i18n="login.btn">Sign in</button>
   </form>
 
   <div class="warn" id="warn">
-    当前使用默认账号密码，建议登录后立即在右上角「修改密码」中更换。
+    <span data-i18n="login.warn">You are using the default credentials.</span>
   </div>
 
   <div class="hint">
-    首次使用默认账号：<code>admin</code> / <code>mockforge</code>
+    <span data-i18n="login.hint">Default account:</span> <code>admin</code> / <code>mockforge</code>
   </div>
 </div>
 
+<script src="/static/i18n.js"></script>
 <script>
 (function () {
   "use strict";
@@ -99,6 +126,13 @@
   const warn = document.getElementById("warn");
   const form = document.getElementById("form");
   const submit = document.getElementById("submit");
+
+  // 语言下拉
+  const langSel = document.getElementById("langSelect");
+  if (langSel) {
+    langSel.value = I18N.currentLang();
+    langSel.onchange = () => I18N.setLang(langSel.value);
+  }
 
   function showErr(msg) {
     err.textContent = msg;
@@ -115,7 +149,7 @@
     e.preventDefault();
     err.classList.remove("show");
     submit.disabled = true;
-    submit.textContent = "登录中…";
+    submit.textContent = I18N.t("login.btn.loading");
     try {
       const res = await fetch("/__admin/login", {
         method: "POST",
@@ -127,12 +161,12 @@
         })
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "登录失败");
+      if (!res.ok) throw new Error(data.error || I18N.t("login.fail"));
       location.replace("/");
     } catch (ex) {
-      showErr(ex.message || "登录失败，请重试");
+      showErr(ex.message || I18N.t("login.fail"));
       submit.disabled = false;
-      submit.textContent = "登 录";
+      submit.textContent = I18N.t("login.btn");
     }
   });
 })();

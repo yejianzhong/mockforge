@@ -1,28 +1,35 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-i18n-lang>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
-<title>MockForge · Mock 接口管理</title>
+<title data-i18n="app.title">MockForge</title>
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand">⚡ MockForge<span class="sub">Mock 接口服务</span></div>
+  <div class="brand">⚡ MockForge<span class="sub" data-i18n="app.sub">Mock API Server</span></div>
   <div class="top-actions">
-    <button class="btn ghost" id="btnHelp" title="使用说明">? 使用说明</button>
-    <button class="btn" id="btnNew">＋ 新建接口</button>
-    <button class="btn ghost" id="btnImport">导入</button>
-    <button class="btn ghost" id="btnExport">导出</button>
+    <div class="lang-select">
+      <span class="lang-icon">🌐</span>
+      <select id="langSelect" aria-label="Language">
+        <option value="zh">中文</option>
+        <option value="en">English</option>
+      </select>
+    </div>
+    <button class="btn ghost" id="btnHelp" data-i18n-title="top.help"><span data-i18n="top.help">Help</span></button>
+    <button class="btn" id="btnNew">＋ <span data-i18n="top.new">New Mock</span></button>
+    <button class="btn ghost" id="btnImport" data-i18n="top.import">Import</button>
+    <button class="btn ghost" id="btnExport" data-i18n="top.export">Export</button>
     <input type="file" id="fileImport" accept=".json" hidden>
     <span class="badge" id="baseBadge"></span>
     <div class="user-menu" id="userMenu">
-      <button class="btn ghost user-btn" id="btnUser" title="账号">👤 <span id="userName">…</span></button>
+      <button class="btn ghost user-btn" id="btnUser">👤 <span id="userName">…</span></button>
       <div class="user-dropdown" id="userDropdown" hidden>
         <div class="dd-head" id="ddUser"></div>
-        <button type="button" class="dd-item" data-act="pwd">修改密码</button>
-        <button type="button" class="dd-item dd-danger" data-act="logout">退出登录</button>
+        <button type="button" class="dd-item" data-act="pwd" data-i18n="user.changePwd">Change password</button>
+        <button type="button" class="dd-item dd-danger" data-act="logout" data-i18n="user.logout">Sign out</button>
       </div>
     </div>
   </div>
@@ -30,27 +37,27 @@
   <div class="modal-mask" id="pwdModal" hidden>
     <div class="modal">
       <div class="modal-head">
-        <span>修改账号密码</span>
+        <span data-i18n="pwd.title">Change credentials</span>
         <button type="button" class="modal-x" id="pwdClose">×</button>
       </div>
       <div class="modal-body">
         <div class="m-err" id="pwdErr"></div>
-        <label>当前密码
+        <label><span data-i18n="pwd.old">Current password</span>
           <input type="password" id="pwdOld" autocomplete="current-password">
         </label>
-        <label>新账号（留空不改）
+        <label><span data-i18n="pwd.newUser">New username</span>
           <input type="text" id="pwdUser" autocomplete="off">
         </label>
-        <label>新密码（留空不改，至少 6 位）
+        <label><span data-i18n="pwd.newPwd">New password</span>
           <input type="password" id="pwdNew" autocomplete="new-password">
         </label>
-        <label>确认新密码
+        <label><span data-i18n="pwd.newPwd2">Confirm new password</span>
           <input type="password" id="pwdNew2" autocomplete="new-password">
         </label>
       </div>
       <div class="modal-foot">
-        <button type="button" class="btn ghost" id="pwdCancel">取消</button>
-        <button type="button" class="btn" id="pwdSave">保存</button>
+        <button type="button" class="btn ghost" id="pwdCancel" data-i18n="action.cancel">Cancel</button>
+        <button type="button" class="btn" id="pwdSave" data-i18n="action.save">Save</button>
       </div>
     </div>
   </div>
@@ -60,10 +67,10 @@
   <!-- 左侧列表 -->
   <aside class="panel list-panel">
     <div class="panel-head">
-      <span>接口列表</span>
+      <span data-i18n="list.title">Mocks</span>
       <span class="count" id="mockCount">0</span>
     </div>
-    <input class="search" id="search" placeholder="搜索名称或路径…">
+    <input class="search" id="search" data-i18n-ph="list.search" placeholder="Search by name or path…">
     <div class="mock-list" id="mockList"></div>
   </aside>
 
@@ -71,173 +78,154 @@
   <section class="panel editor-panel" id="editorPanel">
     <div class="empty-state" id="emptyState">
       <div class="big">⚡</div>
-      <p>选择左侧接口进行编辑，或新建一个 Mock 接口</p>
+      <p data-i18n="empty.hint">Select a mock on the left to edit, or create a new one</p>
     </div>
 
     <form class="editor" id="editor" hidden>
       <div class="row two">
-        <label>名称
-          <input name="name" placeholder="用户列表查询">
+        <label><span data-i18n="form.name">Name</span>
+          <input name="name" data-i18n-ph="form.name.ph" placeholder="User list query">
         </label>
-        <label>启用
+        <label><span data-i18n="form.enabled">Enabled</span>
           <select name="enabled">
-            <option value="true">启用</option>
-            <option value="false">停用</option>
+            <option value="true" data-i18n="form.enabled.on">Enabled</option>
+            <option value="false" data-i18n="form.enabled.off">Disabled</option>
           </select>
         </label>
       </div>
 
       <div class="row two">
-        <label>方法
+        <label><span data-i18n="form.method">Method</span>
           <select name="method">
-            <option value="ANY">ANY（任意）</option>
+            <option value="ANY" data-i18n="form.method.any">ANY</option>
             <option>GET</option><option>POST</option><option>PUT</option>
             <option>DELETE</option><option>PATCH</option>
           </select>
         </label>
-        <label>路径
+        <label><span data-i18n="form.path">Path</span>
           <input name="path" placeholder="/api/user/list">
         </label>
       </div>
-      <div class="hint">
-        支持精确路径 <code>/api/user/list</code>、单段变量 <code>/api/user/:id</code>、
-        多段通配 <code>/api/user/*</code>、剩余全部 <code>/api/user/#</code>
-      </div>
+      <div class="hint" data-i18n="form.path.hint" data-i18n-html></div>
 
       <div class="row three">
-        <label>状态码
+        <label><span data-i18n="form.status">Status</span>
           <input name="status" type="number" value="200">
         </label>
-        <label>延迟 (ms)
+        <label><span data-i18n="form.delay">Delay (ms)</span>
           <input name="delayMs" type="number" value="0" min="0">
         </label>
-        <label>失败概率 (0~1)
+        <label><span data-i18n="form.failRate">Failure rate (0–1)</span>
           <input name="failRate" type="number" step="0.1" min="0" max="1" value="0">
         </label>
       </div>
 
       <div class="row two" id="failRow">
-        <label>失败时状态码
+        <label><span data-i18n="form.failStatus">Failure status</span>
           <input name="failStatus" type="number" value="500">
         </label>
-        <label>失败响应体 (JSON)
-          <textarea name="failBody" rows="4" placeholder='{"code":500,"message":"服务异常"}'></textarea>
+        <label><span data-i18n="form.failBody">Failure body (JSON)</span>
+          <textarea name="failBody" rows="4" data-i18n-ph="form.failBody.ph" placeholder='{"code":500,"message":"Service unavailable"}'></textarea>
         </label>
       </div>
 
       <details class="fold">
-        <summary>响应头（自定义）</summary>
-        <textarea name="headers" rows="4" placeholder='{"X-Trace-Id":"abc","Content-Type":"application/json"}'></textarea>
-        <div class="hint">JSON 对象；留空使用默认 <code>application/json</code></div>
+        <summary data-i18n="form.headers">Custom headers</summary>
+        <textarea name="headers" rows="4" data-i18n-ph="form.headers.ph" placeholder='{"X-Trace-Id":"abc","Content-Type":"application/json"}'></textarea>
+        <div class="hint" data-i18n="form.headers.hint" data-i18n-html></div>
       </details>
 
       <div class="switch-row">
         <label class="switch">
           <input type="checkbox" name="pagination" id="paginationToggle">
           <span class="slider"></span>
-          <span class="switch-label">启用分页引擎</span>
+          <span class="switch-label" data-i18n="paging.toggle">Enable pagination engine</span>
         </label>
       </div>
 
       <!-- 分页配置 -->
       <div id="pagingBox" class="paging-box" hidden>
         <div class="row four">
-          <label>页码参数名
+          <label><span data-i18n="paging.pageParam">Page param name</span>
             <input name="pageParam" value="page" placeholder="page">
           </label>
-          <label>每页参数名
+          <label><span data-i18n="paging.sizeParam">Size param name</span>
             <input name="sizeParam" value="pageSize" placeholder="pageSize">
           </label>
-          <label>页码起始
+          <label><span data-i18n="paging.pageBase">First page</span>
             <select name="pageBase">
-              <option value="1">从 1 开始</option>
-              <option value="0">从 0 开始</option>
+              <option value="1" data-i18n="paging.pageBase.1">Starts at 1</option>
+              <option value="0" data-i18n="paging.pageBase.0">Starts at 0</option>
             </select>
           </label>
-          <label>单页上限
+          <label><span data-i18n="paging.maxPageSize">Max page size</span>
             <input name="maxPageSize" type="number" value="100">
           </label>
         </div>
 
         <div class="row two">
-          <label>分页参数来源
+          <label><span data-i18n="paging.source">Param source</span>
             <select name="paramSource">
-              <option value="both">URL 和 Body 都查（默认）</option>
-              <option value="query">仅 URL 参数</option>
-              <option value="body">仅 Body</option>
+              <option value="both" data-i18n="paging.source.both">Query and body (default)</option>
+              <option value="query" data-i18n="paging.source.query">Query only</option>
+              <option value="body" data-i18n="paging.source.body">Body only</option>
             </select>
           </label>
-          <label>Body 内参数路径（可选）
-            <input name="bodyParamPath" placeholder="如 pageInfo，留空为顶层">
+          <label><span data-i18n="paging.bodyPath">Body param path (optional)</span>
+            <input name="bodyParamPath" data-i18n-ph="paging.bodyPath.ph" placeholder="e.g. pageInfo">
           </label>
         </div>
-        <div class="hint">
-          “URL 和 Body 都查”时先看 URL query，取不到再看 JSON body。
-          Body 路径用于嵌套写法，如 <code>{"pageInfo":{"pageNum":1}}</code> 填 <code>pageInfo</code>。
-        </div>
+        <div class="hint" data-i18n="paging.source.hint" data-i18n-html></div>
 
-        <label class="block">数据集（可填数组，或用 {"gen":{"count":N,"template":{...}}} 批量生成）
+        <label class="block"><span data-i18n="paging.dataSet">Dataset</span>
           <textarea name="dataSet" rows="8" class="mono"></textarea>
         </label>
-        <div class="hint">
-          生成规则里字段值写 <code>"__{{n}}__"</code> 会保留数字类型；写 <code>"用户{{n}}"</code> 输出字符串。
-          <code>{{n}}</code> 从 1 开始，<code>{{index}}</code> 从 0 开始，另可用 <code>{{uuid}}</code>。
-        </div>
+        <div class="hint" data-i18n="paging.dataSet.hint" data-i18n-html></div>
 
-        <label class="block">响应包裹模板（响应格式完全自定义）
+        <label class="block"><span data-i18n="paging.wrap">Response wrapper</span>
           <textarea name="wrap" rows="14" class="mono"></textarea>
         </label>
-        <div class="hint">
-          可用变量：<code>{{items}}</code> <code>{{total}}</code> <code>{{page}}</code>
-          <code>{{pageSize}}</code> <code>{{totalPages}}</code> <code>{{hasNext}}</code>
-          <code>{{hasPrev}}</code> <code>{{nextPage}}</code> <code>{{prevPage}}</code>
-          <code>{{offset}}</code> <code>{{count}}</code> <code>{{uuid}}</code> <code>{{timestamp}}</code>
-          — 字段名、层级、是否加额外字段全由你决定。
-        </div>
+        <div class="hint" data-i18n="paging.wrap.hint" data-i18n-html></div>
         <div class="preset-row">
-          预设：
+          <span data-i18n="paging.preset">Presets:</span>
           <button type="button" class="chip" data-preset="a">{code,data:{list,total}}</button>
           <button type="button" class="chip" data-preset="b">{success,result:{records,totalCount}}</button>
-          <button type="button" class="chip" data-preset="c">扁平数组</button>
-          <button type="button" class="chip" data-preset="d">含分页元信息</button>
-          <button type="button" class="chip" data-preset="e">嵌套双层</button>
+          <button type="button" class="chip" data-preset="c" data-i18n="paging.preset.c">Bare array</button>
+          <button type="button" class="chip" data-preset="d" data-i18n="paging.preset.d">With page metadata</button>
+          <button type="button" class="chip" data-preset="e" data-i18n="paging.preset.e">Nested wrapper</button>
         </div>
 
-        <label class="block">额外变量（可选，JSON，注入到模板）
-          <textarea name="extra" rows="3" class="mono" placeholder='{"env":"mock"}'></textarea>
+        <label class="block"><span data-i18n="paging.extra">Extra variables</span>
+          <textarea name="extra" rows="3" class="mono" placeholder='{"env":"mock"}' data-i18n-ph="paging.extra.ph"></textarea>
         </label>
       </div>
 
       <!-- 非分页响应体 -->
       <div id="plainBox">
-        <label class="block">响应报文
-          <textarea name="body" rows="14" class="mono" placeholder='{"code":0,"message":"ok","data":{}}'></textarea>
+        <label class="block"><span data-i18n="plain.body">Response body</span>
+          <textarea name="body" rows="14" class="mono" data-i18n-ph="plain.body.ph" placeholder='{"code":0,"message":"ok","data":{}}'></textarea>
         </label>
-        <div class="hint">
-          可用变量：<code>{{uuid}}</code> <code>{{timestamp}}</code> <code>{{datetime}}</code>
-          <code>{{method}}</code> <code>{{path}}</code> <code>{{query}}</code> <code>{{body}}</code>
-          <code>{{random}}</code>
-        </div>
+        <div class="hint" data-i18n="plain.hint" data-i18n-html></div>
       </div>
 
       <div class="row two preview-ctl">
-        <label>预览请求参数（query，如 page=2&pageSize=10）
+        <label><span data-i18n="preview.query">Query</span>
           <input id="previewQuery" placeholder="page=2&pageSize=10">
         </label>
-        <label>请求体 (JSON，可选)
+        <label><span data-i18n="preview.body">Request body</span>
           <input id="previewBody" placeholder='{"keyword":"abc"}'>
         </label>
       </div>
 
       <div class="editor-actions">
-        <button type="button" class="btn ghost" id="btnPreview">预览响应</button>
+        <button type="button" class="btn ghost" id="btnPreview" data-i18n="preview.btn">Preview response</button>
         <span class="spacer"></span>
-        <button type="button" class="btn danger ghost" id="btnDelete">删除</button>
-        <button type="submit" class="btn">保存</button>
+        <button type="button" class="btn danger ghost" id="btnDelete" data-i18n="action.delete">Delete</button>
+        <button type="submit" class="btn" data-i18n="action.save">Save</button>
       </div>
 
       <div class="preview" id="previewBox" hidden>
-        <div class="preview-head"><span>预览结果</span><span id="previewMeta" class="meta"></span></div>
+        <div class="preview-head"><span data-i18n="preview.title">Preview</span><span id="previewMeta" class="meta"></span></div>
         <pre id="previewBody"></pre>
       </div>
     </form>
@@ -246,10 +234,10 @@
   <!-- 右侧日志 -->
   <aside class="panel log-panel">
     <div class="panel-head">
-      <span>请求日志</span>
+      <span data-i18n="log.title">Request log</span>
       <span class="panel-actions">
-        <label class="mini"><input type="checkbox" id="autoLog" checked> 自动</label>
-        <button class="link" id="btnClearLog">清空</button>
+        <label class="mini"><input type="checkbox" id="autoLog" checked> <span data-i18n="log.auto">Auto</span></label>
+        <button class="link" id="btnClearLog" data-i18n="log.clear">Clear</button>
       </span>
     </div>
     <div class="log-list" id="logList"></div>
@@ -257,6 +245,7 @@
 </main>
 
 <div class="toast" id="toast"></div>
+<script src="/static/i18n.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>
