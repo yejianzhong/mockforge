@@ -2,6 +2,10 @@
 
 > A lightweight, configurable mock server — zero dependencies, single-file startup, configured in the browser.
 
+<p align="center">
+  <img src="i/013d89e6-f204-477d-9c2f-efd14fde7247.jpg" alt="MockForge admin UI: mock list, paging configuration and live request log" width="100%">
+</p>
+
 Your upstream API isn't ready, but your code needs integration testing? Spin up a fake endpoint first: **custom response bodies + custom pagination logic + failure simulation**, so neither frontend nor backend integration gets blocked by the other side.
 
 **English** | [中文说明](README.zh-CN.md)
