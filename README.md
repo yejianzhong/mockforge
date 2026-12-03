@@ -194,7 +194,11 @@ With `paramSource: "both"` the engine checks query first, then the body. String 
 
 ## Example Configs
 
-The `examples/` directory can be imported directly:
+**Examples are imported automatically on first launch** (only when `mockstore.json` does not exist yet), so you land on a UI with working mocks instead of an empty list.
+
+> Want a clean slate? Start with `--empty` or delete the rules in the UI.
+
+The `examples/` directory can also be imported directly:
 
 | File | Description |
 |---|---|

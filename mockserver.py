@@ -1114,6 +1114,42 @@ def _cli_auth():
     return False
 
 
+def bootstrap_examples():
+    """首次启动（无 mockstore.json）时自动导入 examples/ 下的示例规则。
+
+    目的：新人 clone 下来启动后能看到有内容的界面，而不是一片空白。
+    已存在 mockstore.json 时不做任何事，避免覆盖用户配置。
+    """
+    if os.path.exists(STORE_FILE):
+        return 0
+    ex_dir = os.path.join(BASE_DIR, "examples")
+    if not os.path.isdir(ex_dir):
+        return 0
+
+    mocks = []
+    for fname in sorted(os.listdir(ex_dir)):
+        if not fname.endswith(".json"):
+            continue
+        path = os.path.join(ex_dir, fname)
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                raw = json.load(f)
+            mock = normalize_mock(raw)
+            if not mock.get("id"):
+                mock["id"] = uuid.uuid4().hex[:12]
+            mocks.append(mock)
+        except Exception as e:
+            print("[warn] 示例文件加载失败 %s: %s" % (fname, e))
+
+    if not mocks:
+        return 0
+
+    with _lock:
+        STORE["mocks"] = mocks
+        save_store(STORE)
+    return len(mocks)
+
+
 def main():
     if _cli_auth():
         return
@@ -1141,6 +1177,14 @@ def main():
 
     if not os.path.isdir(STATIC_DIR):
         print("[warn] 未找到 static/ 目录，管理界面不可用")
+
+    if "--empty" not in sys.argv:
+        try:
+            n = bootstrap_examples()
+            if n:
+                print("[init] 首次启动，已自动导入 %d 条示例规则（可在界面上删除）" % n)
+        except Exception as e:
+            print("[warn] 示例导入失败:", e)
 
     srv = ThreadingHTTPServer((host, port), Handler)
     srv.daemon_threads = True
