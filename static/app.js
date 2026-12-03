@@ -211,15 +211,12 @@
       const res = await api("POST", "/preview", cfg);
       $("#previewBox").hidden = false;
       if (!res.ok) {
-        $("#previewBody").textContent = t("preview.fail") + res.error;
-        $("#previewMeta").textContent = "";
+        $("#previewOutput").textContent = t("preview.fail") + res.error;
         return;
       }
-      $("#previewBody").textContent = res.body;
-      $("#previewMeta").textContent = res.meta
-        ? ("page " + res.meta.page + " / size " + res.meta.pageSize +
-           " / " + t("meta.total") + " " + res.meta.total + " / " + t("meta.returned") + " " + res.meta.returned + (t("meta.returnedUnit") ? " " + t("meta.returnedUnit") : ""))
-        : "";
+      // 预览区只展示完整的响应报文，不附加任何统计信息
+      $("#previewOutput").textContent = res.body;
+      $("#previewMeta").textContent = "";
     } catch (e) {
       toast(e.message, true);
     }
