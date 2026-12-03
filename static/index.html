@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<title>MockForge · Mock 接口管理</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">⚡ MockForge<span class="sub">Mock 接口服务</span></div>
+  <div class="top-actions">
+    <button class="btn ghost" id="btnHelp" title="使用说明">? 使用说明</button>
+    <button class="btn" id="btnNew">＋ 新建接口</button>
+    <button class="btn ghost" id="btnImport">导入</button>
+    <button class="btn ghost" id="btnExport">导出</button>
+    <input type="file" id="fileImport" accept=".json" hidden>
+    <span class="badge" id="baseBadge"></span>
+    <div class="user-menu" id="userMenu">
+      <button class="btn ghost user-btn" id="btnUser" title="账号">👤 <span id="userName">…</span></button>
+      <div class="user-dropdown" id="userDropdown" hidden>
+        <div class="dd-head" id="ddUser"></div>
+        <button type="button" class="dd-item" data-act="pwd">修改密码</button>
+        <button type="button" class="dd-item dd-danger" data-act="logout">退出登录</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="pwdModal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <span>修改账号密码</span>
+        <button type="button" class="modal-x" id="pwdClose">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="m-err" id="pwdErr"></div>
+        <label>当前密码
+          <input type="password" id="pwdOld" autocomplete="current-password">
+        </label>
+        <label>新账号（留空不改）
+          <input type="text" id="pwdUser" autocomplete="off">
+        </label>
+        <label>新密码（留空不改，至少 6 位）
+          <input type="password" id="pwdNew" autocomplete="new-password">
+        </label>
+        <label>确认新密码
+          <input type="password" id="pwdNew2" autocomplete="new-password">
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn ghost" id="pwdCancel">取消</button>
+        <button type="button" class="btn" id="pwdSave">保存</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- 左侧列表 -->
+  <aside class="panel list-panel">
+    <div class="panel-head">
+      <span>接口列表</span>
+      <span class="count" id="mockCount">0</span>
+    </div>
+    <input class="search" id="search" placeholder="搜索名称或路径…">
+    <div class="mock-list" id="mockList"></div>
+  </aside>
+
+  <!-- 中间编辑 -->
+  <section class="panel editor-panel" id="editorPanel">
+    <div class="empty-state" id="emptyState">
+      <div class="big">⚡</div>
+      <p>选择左侧接口进行编辑，或新建一个 Mock 接口</p>
+    </div>
+
+    <form class="editor" id="editor" hidden>
+      <div class="row two">
+        <label>名称
+          <input name="name" placeholder="用户列表查询">
+        </label>
+        <label>启用
+          <select name="enabled">
+            <option value="true">启用</option>
+            <option value="false">停用</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="row two">
+        <label>方法
+          <select name="method">
+            <option value="ANY">ANY（任意）</option>
+            <option>GET</option><option>POST</option><option>PUT</option>
+            <option>DELETE</option><option>PATCH</option>
+          </select>
+        </label>
+        <label>路径
+          <input name="path" placeholder="/api/user/list">
+        </label>
+      </div>
+      <div class="hint">
+        支持精确路径 <code>/api/user/list</code>、单段变量 <code>/api/user/:id</code>、
+        多段通配 <code>/api/user/*</code>、剩余全部 <code>/api/user/#</code>
+      </div>
+
+      <div class="row three">
+        <label>状态码
+          <input name="status" type="number" value="200">
+        </label>
+        <label>延迟 (ms)
+          <input name="delayMs" type="number" value="0" min="0">
+        </label>
+        <label>失败概率 (0~1)
+          <input name="failRate" type="number" step="0.1" min="0" max="1" value="0">
+        </label>
+      </div>
+
+      <div class="row two" id="failRow">
+        <label>失败时状态码
+          <input name="failStatus" type="number" value="500">
+        </label>
+        <label>失败响应体 (JSON)
+          <textarea name="failBody" rows="4" placeholder='{"code":500,"message":"服务异常"}'></textarea>
+        </label>
+      </div>
+
+      <details class="fold">
+        <summary>响应头（自定义）</summary>
+        <textarea name="headers" rows="4" placeholder='{"X-Trace-Id":"abc","Content-Type":"application/json"}'></textarea>
+        <div class="hint">JSON 对象；留空使用默认 <code>application/json</code></div>
+      </details>
+
+      <div class="switch-row">
+        <label class="switch">
+          <input type="checkbox" name="pagination" id="paginationToggle">
+          <span class="slider"></span>
+          <span class="switch-label">启用分页引擎</span>
+        </label>
+      </div>
+
+      <!-- 分页配置 -->
+      <div id="pagingBox" class="paging-box" hidden>
+        <div class="row four">
+          <label>页码参数名
+            <input name="pageParam" value="page" placeholder="page">
+          </label>
+          <label>每页参数名
+            <input name="sizeParam" value="pageSize" placeholder="pageSize">
+          </label>
+          <label>页码起始
+            <select name="pageBase">
+              <option value="1">从 1 开始</option>
+              <option value="0">从 0 开始</option>
+            </select>
+          </label>
+          <label>单页上限
+            <input name="maxPageSize" type="number" value="100">
+          </label>
+        </div>
+
+        <div class="row two">
+          <label>分页参数来源
+            <select name="paramSource">
+              <option value="both">URL 和 Body 都查（默认）</option>
+              <option value="query">仅 URL 参数</option>
+              <option value="body">仅 Body</option>
+            </select>
+          </label>
+          <label>Body 内参数路径（可选）
+            <input name="bodyParamPath" placeholder="如 pageInfo，留空为顶层">
+          </label>
+        </div>
+        <div class="hint">
+          “URL 和 Body 都查”时先看 URL query，取不到再看 JSON body。
+          Body 路径用于嵌套写法，如 <code>{"pageInfo":{"pageNum":1}}</code> 填 <code>pageInfo</code>。
+        </div>
+
+        <label class="block">数据集（可填数组，或用 {"gen":{"count":N,"template":{...}}} 批量生成）
+          <textarea name="dataSet" rows="8" class="mono"></textarea>
+        </label>
+        <div class="hint">
+          生成规则里字段值写 <code>"__{{n}}__"</code> 会保留数字类型；写 <code>"用户{{n}}"</code> 输出字符串。
+          <code>{{n}}</code> 从 1 开始，<code>{{index}}</code> 从 0 开始，另可用 <code>{{uuid}}</code>。
+        </div>
+
+        <label class="block">响应包裹模板（响应格式完全自定义）
+          <textarea name="wrap" rows="14" class="mono"></textarea>
+        </label>
+        <div class="hint">
+          可用变量：<code>{{items}}</code> <code>{{total}}</code> <code>{{page}}</code>
+          <code>{{pageSize}}</code> <code>{{totalPages}}</code> <code>{{hasNext}}</code>
+          <code>{{hasPrev}}</code> <code>{{nextPage}}</code> <code>{{prevPage}}</code>
+          <code>{{offset}}</code> <code>{{count}}</code> <code>{{uuid}}</code> <code>{{timestamp}}</code>
+          — 字段名、层级、是否加额外字段全由你决定。
+        </div>
+        <div class="preset-row">
+          预设：
+          <button type="button" class="chip" data-preset="a">{code,data:{list,total}}</button>
+          <button type="button" class="chip" data-preset="b">{success,result:{records,totalCount}}</button>
+          <button type="button" class="chip" data-preset="c">扁平数组</button>
+          <button type="button" class="chip" data-preset="d">含分页元信息</button>
+          <button type="button" class="chip" data-preset="e">嵌套双层</button>
+        </div>
+
+        <label class="block">额外变量（可选，JSON，注入到模板）
+          <textarea name="extra" rows="3" class="mono" placeholder='{"env":"mock"}'></textarea>
+        </label>
+      </div>
+
+      <!-- 非分页响应体 -->
+      <div id="plainBox">
+        <label class="block">响应报文
+          <textarea name="body" rows="14" class="mono" placeholder='{"code":0,"message":"ok","data":{}}'></textarea>
+        </label>
+        <div class="hint">
+          可用变量：<code>{{uuid}}</code> <code>{{timestamp}}</code> <code>{{datetime}}</code>
+          <code>{{method}}</code> <code>{{path}}</code> <code>{{query}}</code> <code>{{body}}</code>
+          <code>{{random}}</code>
+        </div>
+      </div>
+
+      <div class="row two preview-ctl">
+        <label>预览请求参数（query，如 page=2&pageSize=10）
+          <input id="previewQuery" placeholder="page=2&pageSize=10">
+        </label>
+        <label>请求体 (JSON，可选)
+          <input id="previewBody" placeholder='{"keyword":"abc"}'>
+        </label>
+      </div>
+
+      <div class="editor-actions">
+        <button type="button" class="btn ghost" id="btnPreview">预览响应</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn danger ghost" id="btnDelete">删除</button>
+        <button type="submit" class="btn">保存</button>
+      </div>
+
+      <div class="preview" id="previewBox" hidden>
+        <div class="preview-head"><span>预览结果</span><span id="previewMeta" class="meta"></span></div>
+        <pre id="previewBody"></pre>
+      </div>
+    </form>
+  </section>
+
+  <!-- 右侧日志 -->
+  <aside class="panel log-panel">
+    <div class="panel-head">
+      <span>请求日志</span>
+      <span class="panel-actions">
+        <label class="mini"><input type="checkbox" id="autoLog" checked> 自动</label>
+        <button class="link" id="btnClearLog">清空</button>
+      </span>
+    </div>
+    <div class="log-list" id="logList"></div>
+  </aside>
+</main>
+
+<div class="toast" id="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

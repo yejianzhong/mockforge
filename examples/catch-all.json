@@ -1,0 +1,10 @@
+{
+  "name": "外部接口兜底（未开发完成的路径）",
+  "method": "ANY",
+  "path": "/api/ext/*",
+  "body": {
+    "code": 0,
+    "message": "mock stub",
+    "data": {"path": "{{path}}", "query": "{{query}}"}
+  }
+}

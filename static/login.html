@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<title>登录 · MockForge</title>
+<style>
+  :root{
+    --bg:#0f1115;--panel:#171a21;--panel-2:#1d212a;--line:#2a2f3a;
+    --text:#e6e8ee;--muted:#8b93a5;--accent:#5b8cff;--accent-2:#3d6ae0;
+    --red:#f05252;--amber:#f5a524;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(1200px 600px at 50% -10%,#1a2233 0%,#0f1115 55%);
+    color:var(--text);
+    font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+  .card{
+    width:380px;background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:34px 30px 28px;box-shadow:0 24px 60px rgba(0,0,0,.45);
+  }
+  .logo{text-align:center;margin-bottom:26px}
+  .logo .mark{font-size:34px;line-height:1}
+  .logo h1{margin:10px 0 4px;font-size:19px;letter-spacing:.3px}
+  .logo p{margin:0;font-size:12.5px;color:var(--muted)}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+  .field{margin-bottom:16px}
+  input{
+    width:100%;padding:11px 13px;border-radius:9px;border:1px solid var(--line);
+    background:var(--panel-2);color:var(--text);font-size:14px;outline:none;font-family:inherit;
+    transition:.15s;
+  }
+  input:focus{border-color:var(--accent-2);background:#1b2130}
+  button{
+    width:100%;padding:11px;border-radius:9px;border:1px solid var(--accent-2);
+    background:var(--accent);color:#fff;font-size:14px;font-weight:650;cursor:pointer;
+    font-family:inherit;transition:.15s;margin-top:6px;
+  }
+  button:hover{background:var(--accent-2)}
+  button:disabled{opacity:.6;cursor:not-allowed}
+  .err{
+    background:#2a1a1a;border:1px solid #5a2a2a;color:#ffb3b3;
+    padding:9px 12px;border-radius:8px;font-size:12.5px;margin-bottom:16px;display:none;
+  }
+  .err.show{display:block}
+  .hint{
+    margin-top:18px;padding-top:16px;border-top:1px solid var(--line);
+    font-size:12px;color:var(--muted);line-height:1.75;
+  }
+  .hint code{
+    font-family:var(--mono);background:#242a35;padding:1.5px 6px;border-radius:4px;color:#9fc0ff;font-size:11.5px;
+  }
+  .warn{
+    margin-top:14px;background:#2a1e14;border:1px solid #5a4020;color:#f0d0a0;
+    padding:9px 12px;border-radius:8px;font-size:12px;display:none;line-height:1.6;
+  }
+  .warn.show{display:block}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">
+    <div class="mark">⚡</div>
+    <h1>MockForge</h1>
+    <p>Mock 接口管理平台</p>
+  </div>
+
+  <div class="err" id="err"></div>
+
+  <form id="form" autocomplete="off">
+    <div class="field">
+      <label for="username">账号</label>
+      <input id="username" name="username" type="text" autocomplete="username" required autofocus>
+    </div>
+    <div class="field">
+      <label for="password">密码</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <button type="submit" id="submit">登 录</button>
+  </form>
+
+  <div class="warn" id="warn">
+    当前使用默认账号密码，建议登录后立即在右上角「修改密码」中更换。
+  </div>
+
+  <div class="hint">
+    首次使用默认账号：<code>admin</code> / <code>mockforge</code>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const err = document.getElementById("err");
+  const warn = document.getElementById("warn");
+  const form = document.getElementById("form");
+  const submit = document.getElementById("submit");
+
+  function showErr(msg) {
+    err.textContent = msg;
+    err.classList.add("show");
+  }
+
+  // 如果已登录，直接进管理界面
+  fetch("/__admin/session", { credentials: "same-origin" })
+    .then(r => r.ok ? r.json() : null)
+    .then(d => { if (d && d.ok) location.replace("/"); })
+    .catch(() => {});
+
+  form.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    err.classList.remove("show");
+    submit.disabled = true;
+    submit.textContent = "登录中…";
+    try {
+      const res = await fetch("/__admin/login", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: document.getElementById("username").value.trim(),
+          password: document.getElementById("password").value
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "登录失败");
+      location.replace("/");
+    } catch (ex) {
+      showErr(ex.message || "登录失败，请重试");
+      submit.disabled = false;
+      submit.textContent = "登 录";
+    }
+  });
+})();
+</script>
+</body>
+</html>

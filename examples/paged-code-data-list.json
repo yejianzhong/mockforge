@@ -1,0 +1,25 @@
+{
+  "name": "标准 code/data 包裹 + 静态数据集",
+  "method": "GET",
+  "path": "/api/order/page",
+  "pagination": true,
+  "pageParam": "page",
+  "sizeParam": "pageSize",
+  "pageBase": 1,
+  "dataSet": [
+    {"orderNo": "SO2026001", "amount": 128.5, "status": "PAID"},
+    {"orderNo": "SO2026002", "amount": 0, "status": "UNPAID"},
+    {"orderNo": "SO2026003", "amount": 9999.99, "status": "PAID"},
+    {"orderNo": "SO2026004", "amount": 56, "status": "CANCELLED"}
+  ],
+  "wrap": {
+    "code": 0,
+    "message": "ok",
+    "data": {
+      "list": "{{items}}",
+      "total": "{{total}}",
+      "page": "{{page}}",
+      "pageSize": "{{pageSize}}"
+    }
+  }
+}

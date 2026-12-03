@@ -1,0 +1,34 @@
+{
+  "name": "用户分页列表（success/result/records 风格）",
+  "method": "GET",
+  "path": "/api/user/list",
+  "pagination": true,
+  "pageParam": "pageNum",
+  "sizeParam": "pageSize",
+  "pageBase": 1,
+  "maxPageSize": 100,
+  "dataSet": {
+    "gen": {
+      "count": 47,
+      "template": {
+        "userId": "__{{n}}__",
+        "userName": "用户{{n}}",
+        "dept": "部门{{n}}",
+        "enabled": true
+      }
+    }
+  },
+  "wrap": {
+    "success": true,
+    "code": 200,
+    "message": "success",
+    "result": {
+      "records": "{{items}}",
+      "totalCount": "{{total}}",
+      "current": "{{page}}",
+      "size": "{{pageSize}}",
+      "pages": "{{totalPages}}",
+      "hasNext": "{{hasNext}}"
+    }
+  }
+}

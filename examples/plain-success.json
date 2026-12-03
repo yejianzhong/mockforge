@@ -1,0 +1,15 @@
+{
+  "name": "普通成功响应（带可变字段）",
+  "method": "POST",
+  "path": "/api/notice/push",
+  "status": 200,
+  "body": {
+    "code": 0,
+    "message": "推送成功",
+    "data": {
+      "traceId": "{{uuid}}",
+      "acceptTime": "{{datetime}}",
+      "receiver": "test-user"
+    }
+  }
+}

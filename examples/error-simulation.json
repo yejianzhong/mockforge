@@ -1,0 +1,10 @@
+{
+  "name": "不稳定接口（30% 概率失败）",
+  "method": "GET",
+  "path": "/api/flaky",
+  "delayMs": 200,
+  "failRate": 0.3,
+  "failStatus": 504,
+  "failBody": {"code": 504, "message": "上游超时（模拟）"},
+  "body": {"code": 0, "message": "ok", "data": {"v": 1}}
+}
